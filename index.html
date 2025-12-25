@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — All Tasks</title>
+
+<script>
+  if(!sessionStorage.getItem("is_logged_in")){
+    window.location.href = "login.html";
+  }
+</script>
+
+<style>
+:root{--bg:#0c61e1;--card:#a719ed;--accent:#4f46e5;--muted:#f7dc10;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:#0f172a}
+
+.wrap{max-width:1200px;margin:30px auto;padding:15px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 8px 30px rgba(15,23,42,0.1);padding:20px}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:20px}
+
+/* Header */
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid rgba(255,255,255,0.2)}
+h1{margin:0;font-size:22px;color:white}
+.user-info{color:var(--muted);font-size:14px;font-weight:bold}
+
+/* Sidebar */
+.sidebar-box{background:white;border-radius:8px;padding:10px;height:100%}
+input.search{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:8px}
+select.filter{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px;background:#f8f9fa}
+
+.task-list{height:60vh;overflow-y:auto;padding-right:5px}
+.task-item{
+  padding:12px;margin-bottom:6px;
+  border-radius:6px;border:1px solid #eee;
+  background:#fff;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  transition:all 0.2s;
+}
+.task-item:hover{background:#f0f4ff;border-color:var(--accent)}
+.task-item span{font-weight:500;font-size:14px}
+.tag{font-size:10px;padding:2px 6px;border-radius:4px;background:#eee;color:#666;text-transform:uppercase}
+
+/* Viewer */
+.viewer-box{background:white;border-radius:8px;padding:10px;height:100%}
+.viewer-frame{
+  width:100%;height:70vh;
+  border:1px solid #e2e8f0;border-radius:6px;
+  background:#fafafa;
+}
+
+/* Buttons */
+.btn{padding:8px 14px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600}
+.btn-logout{background:#ff4757;color:white}
+.btn-newtab{background:var(--accent);color:white;margin-top:10px}
+
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+  <div class="card">
+    
+    <div class="header">
+      <div>
+        <h1>Dashboard</h1>
+        <span class="user-info" id="welcomeMsg">Welcome</span>
+      </div>
+      <button id="logoutBtn" class="btn btn-logout">Logout</button>
+    </div>
+
+    <div class="grid">
+      
+      <div class="sidebar-box">
+        <input id="search" class="search" placeholder="Search tasks...">
+        <select id="filter" class="filter">
+          <option value="all">All Groups</option>
+          <option value="Class Task">Class Tasks</option>
+          <option value="extras">Extras</option>
+        </select>
+        
+        <div id="taskList" class="task-list">
+          </div>
+      </div>
+
+      <div class="viewer-box">
+        <div style="margin-bottom:8px;font-size:13px;color:#666">
+          Active: <b id="currentPath">None</b>
+        </div>
+        
+        <iframe id="frame" class="viewer-frame" srcdoc="<p style='padding:20px;font-family:sans-serif;color:#666'>Select a task to preview it here.</p>"></iframe>
+        
+        <button id="newTabBtn" class="btn btn-newtab">Open in New Tab</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// --- DATA ---
+const TASKS = [
+  { id:"task1", title:"Portfolio", path:"task1.html", group:"Class Task" },
+  { id:"task2", title:"Products Showcase", path:"task2.html", group:"Class Task" },
+  { id:"task3", title:"Login UI", path:"task3.html", group:"Class Task" },
+  { id:"task4", title:"Themed Layout", path:"task4.html", group:"Class Task" },
+  { id:"task5", title:"Business Website", path:"task5.html", group:"Class Task" },
+  { id:"task6", title:"Greeting + Clock", path:"task6.html", group:"Class Task" },
+  { id:"task7", title:"Book Store", path:"task7.html", group:"Class Task" },
+  { id:"task8", title:"Product Display", path:"task8.html", group:"Class Task" },
+  { id:"task9", title:"Travel Explorer", path:"task9.html", group:"Class Task" },
+  { id:"task10", title:"Task Manager", path:"task10.html", group:"Class Task" },
+  { id:"task11", title:"Weather App", path:"task11.html", group:"Class Task" },
+  { id:"task12", title:"Cart Demo", path:"task12.html", group:"Class Task" },
+  { id:"project.html", title:"Find and Hire", path:"project.html", group:"Class Task" },
+  { id:"travel.html", title:"WeTravels UI", path:"travel.html", group:"Class Task" }
+];
+
+// --- ELEMENTS ---
+const taskList = document.getElementById("taskList");
+const frame = document.getElementById("frame");
+const currentPath = document.getElementById("currentPath");
+const welcomeMsg = document.getElementById("welcomeMsg");
+
+// --- INIT ---
+const user = sessionStorage.getItem("current_user");
+welcomeMsg.textContent = "User: " + (user ? user : "Unknown");
+renderList(TASKS);
+
+// --- RENDER FUNCTION ---
+function renderList(data){
+  taskList.innerHTML = "";
+  if(data.length === 0){
+    taskList.innerHTML = "<div style='padding:10px;color:#999'>No tasks found</div>";
+    return;
+  }
+  
+  data.forEach(task => {
+    const el = document.createElement("div");
+    el.className = "task-item";
+    el.innerHTML = `
+      <span>${task.title}</span>
+      <span class="tag">${task.group === 'Class Task' ? 'Class' : 'Extra'}</span>
+    `;
+    el.onclick = () => loadTask(task.path);
+    taskList.appendChild(el);
+  });
+}
+
+// --- ACTIONS ---
+function loadTask(path){
+  currentPath.textContent = path;
+  frame.removeAttribute("srcdoc");
+  frame.src = path;
+}
+
+// Search
+document.getElementById("search").addEventListener("input", (e) => {
+  const q = e.target.value.toLowerCase();
+  const filtered = TASKS.filter(t => t.title.toLowerCase().includes(q));
+  renderList(filtered);
+});
+
+// Filter
+document.getElementById("filter").addEventListener("change", (e) => {
+  const g = e.target.value;
+  const filtered = g === "all" ? TASKS : TASKS.filter(t => t.group === g);
+  renderList(filtered);
+});
+
+// Logout
+document.getElementById("logoutBtn").onclick = () => {
+  sessionStorage.clear();
+  window.location.href = "login.html";
+};
+
+// New Tab
+document.getElementById("newTabBtn").onclick = () => {
+  const path = currentPath.textContent;
+  if(path && path !== "None") window.open(path, "_blank");
+  else alert("Please select a task first.");
+};
+</script>
+
+</body>
+</html>

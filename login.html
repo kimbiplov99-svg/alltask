@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login — Task Launcher</title>
+<style>
+  :root {
+    --bg: #0c61e1;
+    --card: #ffffff;
+    --accent: #4f46e5;
+    --radius: 12px;
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-card {
+    background: var(--card);
+    padding: 2.5rem;
+    border-radius: var(--radius);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+  h2 { margin-top: 0; color: #333; }
+  input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 16px;
+    transition: 0.2s;
+  }
+  button:hover { opacity: 0.9; }
+  .error {
+    color: #e63946;
+    font-size: 14px;
+    display: none;
+    margin-top: 15px;
+    background: #fff0f0;
+    padding: 8px;
+    border-radius: 6px;
+  }
+  .hint { font-size: 12px; color: #888; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <h2>Task Launcher</h2>
+  <p style="color:#666;margin-bottom:20px">Sign in to access your projects</p>
+  
+  <input type="text" id="userInput" placeholder="Username">
+  <input type="password" id="passInput" placeholder="Password">
+  <button id="loginBtn">Login</button>
+  
+  <div id="errorMsg" class="error">Invalid Username or Password</div>
+  
+  <div class="hint">
+    Try: <b>biplob</b> / <b>2500031486</b>
+  </div>
+</div>
+
+<script>
+  // CONFIGURATION
+  const CREDENTIALS = { user: "biplob", pass: "2500031486" };
+
+  // DOM ELEMENTS
+  const userInput = document.getElementById("userInput");
+  const passInput = document.getElementById("passInput");
+  const errorMsg = document.getElementById("errorMsg");
+
+  // LOGIN LOGIC
+  document.getElementById("loginBtn").addEventListener("click", () => {
+    const u = userInput.value.trim();
+    const p = passInput.value.trim();
+
+    if(u === CREDENTIALS.user && p === CREDENTIALS.pass) {
+      // Success: Save token and redirect
+      sessionStorage.setItem("is_logged_in", "true");
+      sessionStorage.setItem("current_user", u);
+      window.location.href = "index.html";
+    } else {
+      // Fail: Show error
+      errorMsg.style.display = "block";
+      passInput.value = ""; // Clear password
+    }
+  });
+
+  // Allow pressing "Enter" to login
+  passInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") document.getElementById("loginBtn").click();
+  });
+</script>
+
+</body>
+</html>
